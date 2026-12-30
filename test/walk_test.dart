@@ -225,6 +225,27 @@ void main() {
     expect(walkSees(root, 'filled:name'), isTrue);
   });
 
+  testWidgets('a secret is left out of the state wherever it stands', (tester) async {
+    const secret = WalkSecret(child: Tooltip(message: '4711-tip', child: Text('4711-secret', semanticsLabel: '4711-read')));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(
+          children: <Widget>[
+            TextButton(onPressed: () {}, child: const Row(children: <Widget>[Text('Copy'), secret])),
+            const ListTile(title: secret, subtitle: Text('A row')),
+            const AlertDialog(title: secret),
+            const AlertDialog(title: Column(children: <Widget>[Text('Your code'), secret])),
+          ],
+        ),
+      ),
+    ));
+    final state = windowState(tester.element(find.byType(Scaffold)));
+    expect(state, isNot(contains('4711')));
+    expect(state, contains('- Copy (hidden for the walk)'));
+    expect(state, contains('Your code (hidden for the walk)'));
+    expect(state, contains('- A row'));
+  });
+
   testWidgets('without GUIDED_WALK there is no walk', (tester) async {
     expect(WalkSession.fromEnvironment(environment: const <String, String>{}), isNull);
     expect(WalkSession.fromEnvironment(environment: const <String, String>{'GUIDED_WALK': '/tmp/a-walk'})?.folder.path,

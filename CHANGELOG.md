@@ -1,3 +1,8 @@
+## Unreleased
+
+- What stands in a `WalkSecret` is left out of the window's state also inside a button's label or a
+  dialog's title, where it was sent as text.
+
 ## 0.3.0
 
 - The panel's own window is started at most once at a time. One that does not answer on the socket

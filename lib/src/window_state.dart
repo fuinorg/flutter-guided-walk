@@ -23,6 +23,10 @@ String windowState(Element root) {
     final found = <String>[];
     void visit(Element each) {
       final widget = each.widget;
+      if (widget is WalkSecret) {
+        found.add('(hidden for the walk)');
+        return;
+      }
       if (widget is Text) {
         final text = widget.data ?? widget.textSpan?.toPlainText() ?? '';
         if (text.trim().isNotEmpty) found.add(text.trim());
