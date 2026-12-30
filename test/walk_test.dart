@@ -258,7 +258,7 @@ void main() {
       'a menu anchor': (
         MenuAnchor(
           menuChildren: <Widget>[MenuItemButton(onPressed: () {}, child: const Text('4711-entry'))],
-          builder: (_, menu, __) => TextButton(onPressed: menu.open, child: const Text('Open')),
+          builder: (_, menu, _) => TextButton(onPressed: menu.open, child: const Text('Open')),
         ),
         (tester) => tester.tap(find.text('Open')),
       ),
