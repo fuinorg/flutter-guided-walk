@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Whether what is secret on screen is being blanked, while the window is written down for a walk.
 final ValueNotifier<bool> walkBlanking = ValueNotifier<bool>(false);

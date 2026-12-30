@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guided_walk/guided_walk.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The walk's panel in a window of its own: what the interface sends it, and what it sends back,
 /// over a real socket, with a test standing in for the second window.

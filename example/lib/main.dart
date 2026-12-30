@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:guided_walk/guided_walk.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A small app walked through: started with `GUIDED_WALK=<folder> flutter run -d linux`, it shows
 /// the walk that folder's `walk.json` describes, beside the window.

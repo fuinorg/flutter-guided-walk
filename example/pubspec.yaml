@@ -25,6 +25,9 @@ dependencies:
     # the parent directory to use the current plugin's version.
     path: ../
 
+  # In the version guided_walk names.
+  material_ui: any
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
