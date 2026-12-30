@@ -123,6 +123,15 @@ void main() {
     await started.last.exitCode.timeout(const Duration(seconds: 5), onTimeout: () => fail('ended with the interface'));
   });
 
+  test('the socket gone between the look and its removal ends nothing with an error', () async {
+    final path = walkWindowSocket(here.path);
+    final host = WalkWindowHost(path, onCommand: (_) {}, start: (_) async => null);
+    await host.detach();
+    expect(File(path).existsSync(), isTrue);
+    IOOverrides.runZoned(host.dispose, createFile: _GoneOnceLookedAt.new);
+    expect(File(path).existsSync(), isFalse);
+  });
+
   test('a window that cannot be started leaves the panel beside the interface, and says so', () async {
     final path = walkWindowSocket(here.path);
     final host = WalkWindowHost(path, onCommand: (_) {}, start: (_) => Process.start('${here.path}/not-there', const <String>[]));
@@ -256,4 +265,23 @@ void main() {
     expect(walkWindowPath(const <String, String>{}), isNull);
     expect(walkWindowPath(const <String, String>{'GUIDED_WALK_WINDOW': '/tmp/w.sock'}), '/tmp/w.sock');
   });
+}
+
+/// A socket's file that its server's close takes away right after it was seen.
+class _GoneOnceLookedAt extends Fake implements File {
+  _GoneOnceLookedAt(this.path);
+
+  @override
+  final String path;
+
+  File get _file => Zone.root.run(() => File(path));
+
+  @override
+  bool existsSync() {
+    if (_file.existsSync()) _file.deleteSync();
+    return true;
+  }
+
+  @override
+  void deleteSync({bool recursive = false}) => _file.deleteSync(recursive: recursive);
 }

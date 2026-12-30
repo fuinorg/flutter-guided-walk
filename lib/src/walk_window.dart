@@ -150,8 +150,7 @@ class WalkWindowHost extends ChangeNotifier {
     final Process? process;
     try {
       if (_server == null) {
-        final stale = File(path);
-        if (stale.existsSync()) stale.deleteSync();
+        _removeSocket();
         final server = await ServerSocket.bind(InternetAddress(path, type: InternetAddressType.unix), 0);
         _server = server;
         server.listen(_welcome);
@@ -266,9 +265,17 @@ class WalkWindowHost extends ChangeNotifier {
     _forgetting?.cancel();
     endWindow();
     unawaited(_server?.close());
-    final socket = File(path);
-    if (socket.existsSync()) socket.deleteSync();
+    _removeSocket();
     super.dispose();
+  }
+
+  /// Deletes the socket's file; a server that closes deletes it as well, so it may be gone already.
+  void _removeSocket() {
+    try {
+      File(path).deleteSync();
+    } on PathNotFoundException {
+      // Gone, as wanted.
+    }
   }
 }
 

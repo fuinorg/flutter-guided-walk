@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guided_walk/guided_walk.dart';
+import 'package:guided_walk/src/window_state.dart' show secretOpenAbove;
 import 'package:material_ui/material_ui.dart';
 
 /// A guided walk beside the window: steps pointed at by key, moved on by what appears, and
@@ -244,6 +246,128 @@ void main() {
     expect(state, contains('- Copy (hidden for the walk)'));
     expect(state, contains('Your code (hidden for the walk)'));
     expect(state, contains('- A row'));
+  });
+
+  group('what a secret part opens above the window', () {
+    final tooltip = GlobalKey<TooltipState>();
+    final parts = <String, (Widget, Future<void> Function(WidgetTester))>{
+      'a tooltip': (
+        Tooltip(key: tooltip, message: '4711-tip', child: const Text('4711')),
+        (tester) async => tooltip.currentState!.ensureTooltipVisible(),
+      ),
+      'a menu anchor': (
+        MenuAnchor(
+          menuChildren: <Widget>[MenuItemButton(onPressed: () {}, child: const Text('4711-entry'))],
+          builder: (_, menu, __) => TextButton(onPressed: menu.open, child: const Text('Open')),
+        ),
+        (tester) => tester.tap(find.text('Open')),
+      ),
+      'a popup menu': (
+        PopupMenuButton<int>(
+          itemBuilder: (_) => const <PopupMenuEntry<int>>[PopupMenuItem<int>(value: 1, child: Text('4711-entry'))],
+          child: const Text('Open'),
+        ),
+        (tester) => tester.tap(find.text('Open')),
+      ),
+      'a dropdown': (
+        DropdownButton<int>(
+          hint: const Text('Open'),
+          items: const <DropdownMenuItem<int>>[DropdownMenuItem<int>(value: 1, child: Text('4711-entry'))],
+          onChanged: (_) {},
+        ),
+        (tester) => tester.tap(find.text('Open')),
+      ),
+    };
+    for (final MapEntry(key: name, value: (part, open)) in parts.entries) {
+      testWidgets('$name is in no state and in no picture', (tester) async {
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Column(children: <Widget>[const Text('Shown'), WalkSecret(child: part)]),
+          ),
+        ));
+        final root = tester.element(find.byType(MaterialApp));
+        expect(secretOpenAbove(root), isFalse);
+        await open(tester);
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(windowState(root), isNot(contains('4711')));
+        expect(windowState(root), contains('Shown'));
+        expect(secretOpenAbove(root), isTrue, reason: 'the blanking does not reach it, so no picture is taken');
+      });
+    }
+
+    Future<Uint8List?> image(WidgetTester tester) async {
+      ({String state, Uint8List? image})? answer;
+      unawaited(walk.onLook!().then((said) => answer = said));
+      for (var i = 0; answer == null && i < 100; i++) {
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      }
+      return answer!.image;
+    }
+
+    testWidgets('an agent looking then gets the state alone', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        builder: (_, child) => WalkFrame(walk: walk, child: child!),
+        home: Scaffold(body: WalkSecret(child: parts['a tooltip']!.$1)),
+      ));
+      expect(await image(tester), isNotNull);
+      tooltip.currentState!.ensureTooltipVisible();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(await image(tester), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a dropdown inside another one is hidden too', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: DropdownButton<int>(
+            value: 1,
+            itemHeight: null,
+            items: const <DropdownMenuItem<int>>[DropdownMenuItem<int>(value: 1, child: Text('Outer'))],
+            selectedItemBuilder: (_) => <Widget>[
+              SizedBox(
+                width: 300,
+                height: 300,
+                child: Navigator(
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    builder: (_) => Material(child: Center(child: WalkSecret(child: parts['a dropdown']!.$1))),
+                  ),
+                ),
+              ),
+            ],
+            onChanged: (_) {},
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      final root = tester.element(find.byType(MaterialApp));
+      expect(secretOpenAbove(root), isFalse);
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('4711-entry').hitTestable(), findsOneWidget);
+      expect(windowState(root), isNot(contains('4711')));
+      expect(secretOpenAbove(root), isTrue);
+    });
+
+    testWidgets('a menu of another part stays in both', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(children: <Widget>[
+            parts['a popup menu']!.$1,
+            const WalkSecret(child: Text('4711')),
+          ]),
+        ),
+      ));
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final root = tester.element(find.byType(MaterialApp));
+      expect(windowState(root), contains('4711-entry'));
+      expect(secretOpenAbove(root), isFalse);
+    });
   });
 
   testWidgets('without GUIDED_WALK there is no walk', (tester) async {

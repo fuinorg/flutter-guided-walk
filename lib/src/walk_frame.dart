@@ -220,13 +220,16 @@ class _WalkFrameState extends State<WalkFrame> with SingleTickerProviderStateMix
     }
   }
 
-  /// The window as an image, with every secret blanked first; null when it could not be taken.
+  /// The window as an image, with every secret blanked first; null when it could not be taken, or while
+  /// something a secret part opened stands above the window.
   Future<List<int>?> _picture() async {
     final boundary = _window.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) return null;
     walkBlanking.value = true;
     try {
       await WidgetsBinding.instance.endOfFrame;
+      final root = _root;
+      if (root == null || secretOpenAbove(root)) return null;
       final image = await boundary.toImage(pixelRatio: 1);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();

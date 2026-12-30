@@ -2,6 +2,9 @@
 
 - What stands in a `WalkSecret` is left out of the window's state also inside a button's label or a
   dialog's title, where it was sent as text.
+- While a tooltip or a menu of a `WalkSecret` is open, no picture of the window is taken, and the
+  menu's entries are left out of its state: both stand above the window, where they were not blanked.
+- Closing the walk's window no longer fails when its socket's file is gone already.
 
 ## 0.3.0
 

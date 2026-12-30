@@ -13,6 +13,7 @@ String windowState(Element root) {
   final fields = <String>[];
   final says = <String>[];
   final seen = <String>{};
+  final menuHidden = secretOpenAbove(root);
 
   String keyOf(Widget widget) => switch (widget.key) {
         ValueKey<String>(:final value) => ' [$value]',
@@ -42,6 +43,10 @@ String windowState(Element root) {
     final widget = element.widget;
     if (widget is WalkSecret) {
       says.add('(a terminal, hidden for the walk)');
+      return;
+    }
+    if (menuHidden && _isMenuEntry(element)) {
+      says.add('(a menu, hidden for the walk)');
       return;
     }
     switch (widget) {
@@ -240,4 +245,51 @@ bool walkSees(Element root, String key) {
     });
   }
   return filled;
+}
+
+/// Whether something a [WalkSecret] opened stands above the window: a tooltip or a menu, which is
+/// drawn in the app's overlay, where the blanking does not reach. While a secret part holds a popup
+/// menu's or a dropdown's button, any such menu open counts, since nothing says whose it is.
+bool secretOpenAbove(Element root) => _anyUnder(
+    root,
+    (each) =>
+        each.widget is WalkSecret &&
+        (_anyUnder(each, _showsAnOverlay) || (_anyUnder(each, _opensAMenu) && _anyUnder(root, _isMenuEntry))));
+
+bool _showsAnOverlay(Element each) => switch (each.widget) {
+      OverlayPortal(:final controller) => controller.isShowing,
+      _ => false,
+    };
+
+/// These two open their menu as a route of its own, which nothing ties to the button.
+bool _opensAMenu(Element each) => each.widget is PopupMenuButton || each.widget is DropdownButton;
+
+bool _isMenuEntry(Element each) => switch (each.widget) {
+      PopupMenuEntry() => true,
+      // A dropdown holds its entries closed as well; open, they stand outside it.
+      DropdownMenuItem() => !_inADropdown(each),
+      _ => false,
+    };
+
+bool _inADropdown(Element entry) {
+  var inside = false;
+  // Its open menu hangs in the nearest navigator, which may itself stand inside another dropdown.
+  entry.visitAncestorElements(
+      (above) => !(inside = above.widget is DropdownButton) && above.widget is! Navigator);
+  return inside;
+}
+
+bool _anyUnder(Element element, bool Function(Element) wanted) {
+  var found = false;
+  void visit(Element each) {
+    if (found) return;
+    if (wanted(each)) {
+      found = true;
+      return;
+    }
+    each.visitChildElements(visit);
+  }
+
+  element.visitChildElements(visit);
+  return found;
 }

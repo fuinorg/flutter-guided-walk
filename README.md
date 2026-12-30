@@ -105,6 +105,10 @@ void main() {
 
 - **Secrets:** wrap what must never be sent, such as a terminal, in `WalkSecret(child: …)`. Fields
   with `obscureText` are blanked already.
+  While a tooltip or a menu from inside it is open, no picture is taken; where it holds a popup
+  menu's or a dropdown's button, any such menu open is kept out. Not recognized is a menu the app
+  opens itself with `showMenu`, or one whose button is gone while it is open: wrap what is secret in
+  its entries in a `WalkSecret` as well.
 - **Choices of the app's own:** a step can wait for `filled:<key>`. Text fields and checkboxes are
   known; add a test for your own choice widgets to `walkChoices`.
 - **Words:** `WalkPanelTexts` says the panel's few sentences in the app's own way or language.
